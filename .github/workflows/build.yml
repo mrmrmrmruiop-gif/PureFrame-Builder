@@ -24,7 +24,7 @@ jobs:
           sudo apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf imagemagick libncurses-dev lz4 python3 repo unzip zip git-lfs
           repo --version
 
-           - name: Sync PureFrame Source (Shallow)
+      - name: Sync PureFrame Source (Shallow)
         run: |
           git config --global user.name "PureFrame Builder"
           git config --global user.email "builder@pureframe.local"
