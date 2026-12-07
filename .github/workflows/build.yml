@@ -29,7 +29,7 @@ jobs:
           git config --global user.name "PureFrame Builder"
           git config --global user.email "builder@pureframe.local"
           mkdir -p ~/pureframe && cd ~/pureframe
-          repo init -u https://github.com/mrmruiop-gif/PureFrame_manifest.git -b 17.0 --depth=1 --git-lfs
+          repo init -u https://github.com/mrmrmrmruiop-gif/PureFrame_manifest.git -b 17.0 --depth=1 --git-lfs
           repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags --depth=1
 
       - name: Compile PureFrame
