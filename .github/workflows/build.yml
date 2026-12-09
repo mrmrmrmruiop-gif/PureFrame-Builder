@@ -31,7 +31,7 @@ jobs:
           git config --global user.name "PureFrame Builder"
           git config --global user.email "builder@pureframe.local"
           cd /mnt/pureframe
-          repo init -u https://github.com -b 17.0 --depth=1 --git-lfs
+          repo init -u https://github.com/mrmrmrmruiop-gif/PureFrame_manifest.git -b 17.0 --depth=1 --git-lfs
           repo sync -c -q -j2 --force-sync --no-clone-bundle --no-tags
           df -h
 
