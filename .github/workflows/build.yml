@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       target_device:
-        description: 'Device target (use sdk_phone_x86_64 for emulator test, or fogona for Moto G Play 2024)'
+        description: 'Device target (fogona for Moto G Play 2024, or sdk_phone_x86_64)'
         required: true
-        default: 'sdk_phone_x86_64'
+        default: 'fogona'
 
 jobs:
   build-pureframe:
@@ -19,21 +19,33 @@ jobs:
           sudo mkdir -p /mnt/pureframe
           sudo chown -R $USER:$USER /mnt/pureframe
           df -h
-          free -h
 
       - name: Install Build Dependencies & Repo
         run: |
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf imagemagick libncurses-dev lz4 python3 repo unzip zip git-lfs
 
-      - name: Sync PureFrame Source (Shallow & Memory-Safe)
+      - name: Sync PureFrame Source & Fogona Hardware Trees
         run: |
           git config --global user.name "PureFrame Builder"
           git config --global user.email "builder@pureframe.local"
           cd /mnt/pureframe
           repo init -u https://github.com/mrmrmrmruiop-gif/PureFrame_manifest.git -b 17.0 --depth=1 --git-lfs
+          if [ "${{ github.event.inputs.target_device }}" = "fogona" ]; then
+            mkdir -p .repo/local_manifests
+            cp .repo/manifests/local_manifests/fogona.xml .repo/local_manifests/fogona.xml
+          fi
           repo sync -c -q -j2 --force-sync --no-clone-bundle --no-tags
           df -h
+
+      - name: Adapt Device Tree for PureFrame
+        if: github.event.inputs.target_device == 'fogona'
+        run: |
+          cd /mnt/pureframe/device/motorola/fogona
+          if [ -f lineage_fogona.mk ] && [ ! -f crdroid_fogona.mk ]; then
+            cp lineage_fogona.mk crdroid_fogona.mk
+            sed -i 's/lineage_fogona/crdroid_fogona/g' crdroid_fogona.mk AndroidProducts.mk
+          fi
 
       - name: Compile PureFrame
         run: |
