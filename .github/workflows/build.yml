@@ -60,7 +60,7 @@ jobs:
         run: |
           cd /mnt/pureframe
           source build/envsetup.sh
-          lunch lineage_${{ github.event.inputs.target_device }}-userdebug
+          lunch crdroid_${{ github.event.inputs.target_device }}-userdebug
           mka bacon -j$(nproc --all)
 
       - name: Upload Built ROM
