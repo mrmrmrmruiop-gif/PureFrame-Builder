@@ -23,8 +23,9 @@ jobs:
 
       - name: Install Build Dependencies & Repo
         run: |
-          sudo apt-get update
-          sudo apt-get install -y bc bison build-essential curl flex g++-multilib gcc-multilib git gnupg gperf imagemagick libncurses-dev lz4 python3 repo unzip zip git-lfs
+          sudo rm -f /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources
+          sudo apt-get update --allow-releaseinfo-change
+          sudo apt-get install -y --no-install-recommends bc bison build-essential curl flex g++-multilib gcc-multilib git gnupg gperf imagemagick libncurses-dev lz4 python3 repo unzip zip git-lfs
           sudo apt-get clean
 
       - name: Sync PureFrame Source & Fogona Hardware Trees
@@ -34,7 +35,7 @@ jobs:
           git config --global user.name "PureFrame Builder"
           git config --global user.email "builder@pureframe.local"
           cd /mnt/pureframe
-          repo init -u https://github.com/mrmrmrmruiop-gif/PureFrame_manifest.git-b 17.0 --depth=1 --git-lfs
+          repo init -u "https://github.com/mrmrmrmruiop-gif/PureFrame_manifest.git" -b 17.0 --depth=1 --git-lfs
           if [ "${{ github.event.inputs.target_device }}" = "fogona" ]; then
             mkdir -p .repo/local_manifests
             cp .repo/manifests/local_manifests/fogona.xml .repo/local_manifests/fogona.xml
