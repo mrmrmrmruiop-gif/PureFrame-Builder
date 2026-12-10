@@ -37,7 +37,7 @@ jobs:
           sudo mkdir -p /opt/prebuilts && sudo chown -R $USER:$USER /opt/prebuilts
           mkdir -p /mnt/pureframe && ln -s /opt/prebuilts /mnt/pureframe/prebuilts
           cd /mnt/pureframe
-          repo init -u https://github.com -b 17.0 --depth=1 --git-lfs
+          repo init -u https://github.com/mrmrmrmruiop-gif/PureFrame_manifest.git -b 17.0 --depth=1 --git-lfs
           if [ "${{ github.event.inputs.target_device }}" = "fogona" ]; then
             mkdir -p .repo/local_manifests
             cp .repo/manifests/local_manifests/fogona.xml .repo/local_manifests/fogona.xml
