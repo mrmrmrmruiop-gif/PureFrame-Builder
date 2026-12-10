@@ -21,9 +21,9 @@ jobs:
           sudo chown -R $USER:$USER /mnt/pureframe /mnt/tmp
           df -h
 
-      - name: Install Build Dependencies & Repo
+       - name: Install Build Dependencies & Repo
         run: |
-          sudo rm -f /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources
+          sudo rm -f /etc/apt/sources.list.d/microsoft* /etc/apt/sources.list.d/google* /etc/apt/sources.list.d/github* /etc/apt/sources.list.d/docker*
           sudo apt-get update --allow-releaseinfo-change
           sudo apt-get install -y --no-install-recommends bc bison build-essential curl flex g++-multilib gcc-multilib git gnupg gperf imagemagick libncurses-dev lz4 python3 repo unzip zip git-lfs
           sudo apt-get clean
