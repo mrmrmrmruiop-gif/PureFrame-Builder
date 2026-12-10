@@ -17,8 +17,9 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/share/swift /usr/share/miniconda /usr/local/share/powershell /usr/local/share/chromium /usr/local/julia* /usr/local/aws*
           sudo docker system prune --all --force || true
           sudo apt-get clean
-          sudo mkdir -p /mnt/pureframe /mnt/tmp
-          sudo chown -R $USER:$USER /mnt/pureframe /mnt/tmp
+          sudo mkdir -p /mnt/pureframe /mnt/tmp /opt/prebuilts
+          sudo chown -R $USER:$USER /mnt/pureframe /mnt/tmp /opt/prebuilts
+          ln -s /opt/prebuilts /mnt/pureframe/prebuilts
           df -h
 
       - name: Install Build Dependencies & Repo
@@ -28,14 +29,12 @@ jobs:
           sudo apt-get install -y --no-install-recommends bc bison build-essential curl flex g++-multilib gcc-multilib git gnupg gperf imagemagick libncurses-dev lz4 python3 repo unzip zip git-lfs
           sudo apt-get clean
 
-          - name: Sync PureFrame Source & Fogona Hardware Trees
+      - name: Sync PureFrame Source & Fogona Hardware Trees
         env:
           TMPDIR: /mnt/tmp
         run: |
           git config --global user.name "PureFrame Builder"
           git config --global user.email "builder@pureframe.local"
-          sudo mkdir -p /opt/prebuilts && sudo chown -R $USER:$USER /opt/prebuilts
-          mkdir -p /mnt/pureframe && ln -s /opt/prebuilts /mnt/pureframe/prebuilts
           cd /mnt/pureframe
           repo init -u https://github.com/mrmrmrmruiop-gif/PureFrame_manifest.git -b 17.0 --depth=1 --git-lfs
           if [ "${{ github.event.inputs.target_device }}" = "fogona" ]; then
@@ -44,7 +43,6 @@ jobs:
           fi
           repo sync -c -q -j2 --force-sync --no-clone-bundle --no-tags --optimized-fetch
           df -h
-
 
       - name: Adapt Device Tree for PureFrame
         if: github.event.inputs.target_device == 'fogona'
