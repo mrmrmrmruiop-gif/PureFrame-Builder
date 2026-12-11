@@ -2,69 +2,69 @@ name: Build PureFrame OS
 
 on:
   workflow_dispatch:
-    inputs:
-      target_device:
-        description: 'Device target (fogona for Moto G Play 2024, or sdk_phone_x86_64)'
-        required: true
-        default: 'fogona'
 
 jobs:
   build-pureframe:
     runs-on: ubuntu-latest
+    timeout-minutes: 355
     steps:
-      - name: Maximize Root & /mnt Disk Space
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/share/swift /usr/share/miniconda /usr/local/share/powershell /usr/local/share/chromium /usr/local/julia* /usr/local/aws*
-          sudo docker system prune --all --force || true
-          sudo apt-get clean
-          sudo mkdir -p /mnt/pureframe /mnt/tmp /opt/out
-          sudo chown -R $USER:$USER /mnt/pureframe /mnt/tmp /opt/out
-          df -h
+      - name: Maximize build space
+        uses: easimon/maximize-build-space@v10
+        with:
+          root-reserve-mb: 4096
+          swap-size-mb: 8192
+          remove-dotnet: 'true'
+          remove-android: 'true'
+          remove-haskell: 'true'
+          remove-codeql: 'true'
+          remove-docker-images: 'true'
 
-      - name: Install Build Dependencies & Repo
-        run: |
-          sudo rm -f /etc/apt/sources.list.d/microsoft* /etc/apt/sources.list.d/google* /etc/apt/sources.list.d/github* /etc/apt/sources.list.d/docker*
-          sudo apt-get update --allow-releaseinfo-change
-          sudo apt-get install -y --no-install-recommends bc bison build-essential curl flex g++-multilib gcc-multilib git gnupg gperf imagemagick libncurses-dev lz4 python3 repo unzip zip git-lfs
-          sudo apt-get clean
+      - name: Show disk
+        run: df -h
 
-      - name: Sync PureFrame Source & Fogona Hardware Trees
-        env:
-          TMPDIR: /mnt/tmp
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf imagemagick libncurses-dev lz4 python3 repo unzip zip git-lfs
+
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.ccache
+          key: ccache-pureframe-${{ github.run_id }}
+          restore-keys: ccache-pureframe-
+
+      - name: Sync source
         run: |
           git config --global user.name "PureFrame Builder"
           git config --global user.email "builder@pureframe.local"
-          cd /mnt/pureframe
+          mkdir -p $GITHUB_WORKSPACE/pf && cd $GITHUB_WORKSPACE/pf
           repo init -u https://github.com/mrmrmrmruiop-gif/PureFrame_manifest.git -b 17.0 --depth=1 --git-lfs
-          if [ "${{ github.event.inputs.target_device }}" = "fogona" ]; then
-            mkdir -p .repo/local_manifests
-            cp .repo/manifests/local_manifests/fogona.xml .repo/local_manifests/fogona.xml
-          fi
-          repo sync -c -q -j2 --force-sync --no-clone-bundle --no-tags --optimized-fetch
+          mkdir -p .repo/local_manifests
+          cp .repo/manifests/local_manifests/fogona.xml .repo/local_manifests/fogona.xml
+          repo sync -c -j3 --force-sync --no-clone-bundle --no-tags
           df -h
 
-      - name: Adapt Device Tree for PureFrame
-        if: github.event.inputs.target_device == 'fogona'
-        run: |
-          cd /mnt/pureframe/device/motorola/fogona
-          if [ -f lineage_fogona.mk ] && [ ! -f crdroid_fogona.mk ]; then
-            cp lineage_fogona.mk crdroid_fogona.mk
-            sed -i 's/lineage_fogona/crdroid_fogona/g' crdroid_fogona.mk AndroidProducts.mk
-          fi
-
-      - name: Compile PureFrame
+      - name: Build
         env:
-          TMPDIR: /mnt/tmp
-          OUT_DIR: /opt/out
-          USE_CCACHE: 0
+          USE_CCACHE: 1
+          CCACHE_EXEC: /usr/bin/ccache
         run: |
-          cd /mnt/pureframe
+          ccache -M 8G
+          cd $GITHUB_WORKSPACE/pf
           source build/envsetup.sh
-          lunch crdroid_${{ github.event.inputs.target_device }}-userdebug
-          mka bacon -j$(nproc --all)
+          breakfast fogona
+          mka bacon -j4
 
-      - name: Upload Built ROM
+      - name: Save ccache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.ccache
+          key: ccache-pureframe-${{ github.run_id }}
+
+      - name: Upload ROM
         uses: actions/upload-artifact@v4
         with:
-          name: PureFrame-${{ github.event.inputs.target_device }}
-          path: /opt/out/target/product/${{ github.event.inputs.target_device }}/PureFrame-*.zip
+          name: PureFrame-fogona
+          path: ${{ github.workspace }}/pf/out/target/product/fogona/*.zip
